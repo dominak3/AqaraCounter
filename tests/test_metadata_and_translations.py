@@ -6,6 +6,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import struct
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,20 @@ class TestMetadataAndTranslations(unittest.TestCase):
         icons = json.loads((COMPONENT / "icons.json").read_text(encoding="utf-8"))
         self.assertIn("people_count", icons["entity"]["sensor"])
         self.assertIn("live_tracking", icons["entity"]["switch"])
+
+    def test_brand_png_icons_match_ha_dimensions(self) -> None:
+        brand = COMPONENT / "brand"
+        expected = {
+            "icon.png": (256, 256),
+            "icon@2x.png": (512, 512),
+            "dark_icon.png": (256, 256),
+            "dark_icon@2x.png": (512, 512),
+        }
+        for filename, dims in expected.items():
+            raw = (brand / filename).read_bytes()
+            self.assertEqual(raw[:8], b"\x89PNG\r\n\x1a\n", f"{filename} is not PNG")
+            width, height = struct.unpack(">II", raw[16:24])
+            self.assertEqual((width, height), dims, f"{filename} dimensions mismatch")
 
     def test_all_ha_event_and_timer_callbacks_run_on_event_loop(self) -> None:
         """Every sync callback passed to HA listeners/timers must be @callback-decorated."""

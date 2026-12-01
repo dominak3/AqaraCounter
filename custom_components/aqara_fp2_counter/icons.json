@@ -5,7 +5,8 @@
         "default": "mdi:account-group",
         "state": {
           "0": "mdi:account-off-outline",
-          "1": "mdi:account"
+          "1": "mdi:account",
+          "2": "mdi:account-multiple"
         }
       }
     },

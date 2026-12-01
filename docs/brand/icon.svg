@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17304F"/>
+      <stop offset="55%" stop-color="#0E1E36"/>
+      <stop offset="100%" stop-color="#091324"/>
+    </linearGradient>
+    <radialGradient id="radarGlow" cx="128" cy="34" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#0284C7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="borderGrad" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#1E3A5F" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="personMain" x1="128" y1="100" x2="128" y2="222" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCF2FF"/>
+    </linearGradient>
+    <linearGradient id="personSide" x1="128" y1="114" x2="128" y2="214" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="4" y="4" width="248" height="248" rx="56"/>
+    </clipPath>
+  </defs>
+
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="url(#bg)"/>
+
+  <g clip-path="url(#cardClip)">
+    <g stroke="#38BDF8" stroke-opacity="0.08" stroke-width="1.5">
+      <line x1="66" y1="4" x2="66" y2="252"/>
+      <line x1="128" y1="4" x2="128" y2="252"/>
+      <line x1="190" y1="4" x2="190" y2="252"/>
+      <line x1="4" y1="66" x2="252" y2="66"/>
+      <line x1="4" y1="128" x2="252" y2="128"/>
+      <line x1="4" y1="190" x2="252" y2="190"/>
+    </g>
+
+    <circle cx="128" cy="34" r="150" fill="url(#radarGlow)"/>
+
+    <g fill="none" stroke="#38BDF8" stroke-linecap="round">
+      <path d="M 91 65 A 49 49 0 0 0 165 65" stroke-width="5" stroke-opacity="0.86"/>
+      <path d="M 69 85 A 77 77 0 0 0 187 85" stroke-width="4.5" stroke-opacity="0.54"/>
+      <path d="M 46 106 A 108 108 0 0 0 210 106" stroke-width="4" stroke-opacity="0.28"/>
+    </g>
+
+    <rect x="95" y="22" width="66" height="19" rx="9.5" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+    <circle cx="128" cy="31.5" r="4.5" fill="#34D399"/>
+
+    <g fill="url(#personSide)" opacity="0.9">
+      <circle cx="65" cy="134" r="16.5"/>
+      <path d="M 36 199 C 36 171 49 157 65 157 C 81 157 94 171 94 199 L 94 207 C 94 211 91 214 87 214 L 43 214 C 39 214 36 211 36 207 Z"/>
+    </g>
+
+    <g fill="url(#personSide)" opacity="0.9">
+      <circle cx="191" cy="134" r="16.5"/>
+      <path d="M 162 199 C 162 171 175 157 191 157 C 207 157 220 171 220 199 L 220 207 C 220 211 217 214 213 214 L 169 214 C 165 214 162 211 162 207 Z"/>
+    </g>
+
+    <g>
+      <circle cx="128" cy="122" r="24.5" fill="#0D1C32"/>
+      <path d="M 86 207 C 86 168 102 150 128 150 C 154 150 170 168 170 207 L 170 215 C 170 222 165 227 158 227 L 98 227 C 91 227 86 222 86 215 Z" fill="#0D1C32"/>
+      <circle cx="128" cy="122" r="20" fill="url(#personMain)"/>
+      <path d="M 92 207 C 92 174 106 156 128 156 C 150 156 164 174 164 207 L 164 214 C 164 219 160 223 155 223 L 101 223 C 96 223 92 219 92 214 Z" fill="url(#personMain)"/>
+    </g>
+  </g>
+
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="none" stroke="url(#borderGrad)" stroke-width="5"/>
+</svg>
