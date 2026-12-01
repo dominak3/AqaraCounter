@@ -71,6 +71,12 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
+try:
+    from homeassistant.core import callback as hass_callback
+except ImportError:  # Allows running pure unit tests without Home Assistant installed.
+    def hass_callback(func: Any) -> Any:
+        return func
+
 _LOGGER = logging.getLogger(__name__)
 
 # Extra stream states owned by the coordinator (not emitted by LiveStreamManager).
@@ -497,11 +503,13 @@ class AqaraFp2CounterCoordinator:
             )
         return added
 
+    @hass_callback
     def _on_registry_updated(self, event: Event[Any]) -> None:
         if self._stopping or event.data.get("action") not in ("create", "update"):
             return
         self._schedule_rescan()
 
+    @hass_callback
     def _on_entity_registry_updated(self, event: Event[Any]) -> None:
         if self._stopping or event.data.get("action") not in ("create", "update", "remove"):
             return
@@ -516,6 +524,7 @@ class AqaraFp2CounterCoordinator:
         if self._rescan_cancel is not None or self._stopping:
             return
 
+        @hass_callback
         def _fire(_now: datetime) -> None:
             self._rescan_cancel = None
             if not self._stopping:
@@ -544,6 +553,7 @@ class AqaraFp2CounterCoordinator:
         if not device.hk_entity_ids:
             return
 
+        @hass_callback
         def _on_hk_change(_event: Event[Any]) -> None:
             if self._stopping:
                 return
@@ -586,10 +596,12 @@ class AqaraFp2CounterCoordinator:
         except AqaraError as exc:
             _LOGGER.warning("Aqara token freshness check failed: %s", exc)
 
+    @hass_callback
     def _on_daily_token_check(self, _now: datetime) -> None:
         if not self._stopping:
             self.hass.async_create_task(self._async_check_token())
 
+    @hass_callback
     def _on_periodic_zone_refresh(self, _now: datetime) -> None:
         if not self._stopping:
             self.hass.async_create_task(self.async_refresh_zones())
@@ -953,6 +965,7 @@ class AqaraFp2CounterCoordinator:
             self.hybrid_idle_delay,
         )
 
+        @hass_callback
         def _release(_now: datetime) -> None:
             device.idle_timer = None
             if self._stopping:
@@ -1002,6 +1015,7 @@ class AqaraFp2CounterCoordinator:
             "'%s': next stabilizer/stale timer in %.2fs", device.name, delay
         )
 
+        @hass_callback
         def _tick(_now: datetime) -> None:
             device.stabilizer_timer = None
             if self._stopping or not device.tracking_enabled:

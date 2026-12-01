@@ -49,6 +49,68 @@ class TestMetadataAndTranslations(unittest.TestCase):
         self.assertIn("people_count", icons["entity"]["sensor"])
         self.assertIn("live_tracking", icons["entity"]["switch"])
 
+    def test_all_ha_event_and_timer_callbacks_run_on_event_loop(self) -> None:
+        """Every sync callback passed to HA listeners/timers must be @callback-decorated."""
+        watched_calls = {
+            "async_listen": 1,
+            "async_listen_once": 1,
+            "async_track_state_change_event": 2,
+            "async_call_later": 2,
+            "async_track_time_change": 1,
+            "async_track_time_interval": 1,
+            "async_dispatcher_connect": 2,
+        }
+        callback_decorators = {"callback", "hass_callback"}
+
+        for path in sorted(COMPONENT.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            func_nodes: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    func_nodes[node.name] = node
+
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func_name = (
+                    node.func.attr
+                    if isinstance(node.func, ast.Attribute)
+                    else node.func.id
+                    if isinstance(node.func, ast.Name)
+                    else None
+                )
+                if func_name not in watched_calls:
+                    continue
+                arg_idx = watched_calls[func_name]
+                if len(node.args) <= arg_idx:
+                    continue
+                target = node.args[arg_idx]
+                cb_name = (
+                    target.attr
+                    if isinstance(target, ast.Attribute)
+                    else target.id
+                    if isinstance(target, ast.Name)
+                    else None
+                )
+                self.assertIsNotNone(
+                    cb_name, f"{path.name}: unexpected callback expr in {func_name}()"
+                )
+                cb_node = func_nodes.get(cb_name)
+                self.assertIsNotNone(
+                    cb_node, f"{path.name}: could not resolve callback {cb_name} in {func_name}()"
+                )
+                if isinstance(cb_node, ast.AsyncFunctionDef):
+                    continue
+                dec_names = {
+                    (d.attr if isinstance(d, ast.Attribute) else d.id)
+                    for d in cb_node.decorator_list
+                    if isinstance(d, (ast.Name, ast.Attribute))
+                }
+                self.assertTrue(
+                    dec_names & callback_decorators,
+                    f"{path.name}: callback '{cb_name}' passed to {func_name}() must have @callback",
+                )
+
     def test_strings_en_and_cs_translations_match(self) -> None:
         strings = _flatten(
             json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
