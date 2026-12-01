@@ -49,13 +49,26 @@ async def async_setup_entry(
 
     coordinator = AqaraFp2CounterCoordinator(hass, entry, state_dir)
     entry.runtime_data = coordinator
+    _LOGGER.info(
+        "Setting up Aqara FP2 People Counter (mode=%s, debounce=%.1fs, stale=%.1fs, exclude_edge=%s, exclude_edge_grid=%s)",
+        coordinator.tracking_mode,
+        coordinator.debounce_seconds,
+        coordinator.stale_timeout,
+        coordinator.exclude_edge,
+        coordinator.exclude_edge_grid,
+    )
 
     try:
         await coordinator.async_start()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         # Activate streams AFTER platforms load so TrackingSwitch restores OFF state first.
         coordinator.activate_streams()
+        _LOGGER.info(
+            "Aqara FP2 People Counter ready (%d FP2 device(s))",
+            len(coordinator.devices),
+        )
     except AqaraAuthError as exc:
+        _LOGGER.warning("Aqara session invalid during setup; starting reauth")
         await coordinator.async_stop()
         raise ConfigEntryAuthFailed(
             translation_domain=DOMAIN, translation_key="no_session"
@@ -67,6 +80,7 @@ async def async_setup_entry(
     if not hass.services.has_service(DOMAIN, SERVICE_REFRESH_ZONES):
         async def _handle_refresh_zones(call: ServiceCall) -> None:
             serial = str(call.data.get("device_serial") or "").strip().lower() or None
+            _LOGGER.info("Service %s called (device_serial=%s)", SERVICE_REFRESH_ZONES, serial or "all")
             for cfg_entry in hass.config_entries.async_entries(DOMAIN):
                 if cfg_entry.state is ConfigEntryState.LOADED:
                     await cfg_entry.runtime_data.async_refresh_zones(device_key=serial)
@@ -92,6 +106,7 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: AqaraFp2CounterConfigEntry
 ) -> bool:
     """Unload entities and stop cloud streams cleanly."""
+    _LOGGER.info("Unloading Aqara FP2 People Counter")
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await entry.runtime_data.async_stop()

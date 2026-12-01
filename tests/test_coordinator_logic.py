@@ -243,6 +243,29 @@ class TestCoordinatorDecisionLogic(unittest.TestCase):
         self.assertFalse(dev.available)
         self.assertIsNone(dev.people_count)
 
+    def test_emits_info_and_debug_logs_on_count_updates(self) -> None:
+        coord, dev, _, _, _ = self._make_coordinator(
+            mode=MODE_ALWAYS_ON, debounce=0.0, hk_occupied=True
+        )
+        targets = parse_targets(
+            [
+                {"id": 1, "x": 0, "y": 150, "state": "1", "rangeId": 1, "targetType": 0},
+                {"id": 2, "x": 390, "y": 10, "state": "1", "rangeId": 103, "targetType": 0},
+            ]
+        )
+        with self.assertLogs(
+            "custom_components.aqara_fp2_counter.coordinator", level="DEBUG"
+        ) as logs:
+            coord._handle_stream_event(dev.did, {"state": STREAM_WATCHING})
+            coord._handle_stream_event(
+                dev.did, {"state": STREAM_LIVE, "targets": targets}
+            )
+        joined = "\n".join(logs.output)
+        self.assertIn("stream state", joined)
+        self.assertIn("people count 0 -> 1", joined)
+        self.assertIn("edge_filtered=1", joined)
+        self.assertIn("targets=[", joined)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -478,6 +478,14 @@ class AqaraFp2CounterCoordinator:
             self._by_did[device.did] = device
             self._bind_homekit_listener(device)
             added.append(device)
+            _LOGGER.info(
+                "Discovered FP2 '%s' (%s): area=%s, homekit_sensors=%s, effective_mode=%s",
+                device.name,
+                device.did,
+                info.get("area"),
+                device.hk_entity_ids,
+                self.effective_mode_for(device),
+            )
 
             if emit_signal:
                 async_dispatcher_send(self.hass, signal_added(self.entry.entry_id), device)
@@ -541,8 +549,15 @@ class AqaraFp2CounterCoordinator:
                 return
             prev = device.hk_occupied
             self._refresh_homekit_occupancy(device)
-            if device.hk_occupied != prev and self._streams_activated:
-                self._evaluate_device(device)
+            if device.hk_occupied != prev:
+                _LOGGER.info(
+                    "'%s': HomeKit occupancy changed %s -> %s",
+                    device.name,
+                    prev,
+                    device.hk_occupied,
+                )
+                if self._streams_activated:
+                    self._evaluate_device(device)
 
         device.hk_unlisten = async_track_state_change_event(
             self.hass, device.hk_entity_ids, _on_hk_change
@@ -618,10 +633,11 @@ class AqaraFp2CounterCoordinator:
 
         device.zone_map = ZoneMap.from_cloud_zones(zones)
         device.zones_loaded = True
-        _LOGGER.debug(
-            "Loaded %d zones for %s (edge_ids=%s, edge_blocks=%d)",
-            len(zones),
+        _LOGGER.info(
+            "'%s': loaded %d zone(s) (detection=%s, edge_ids=%s, edge_blocks=%d)",
             device.name,
+            len(zones),
+            list(device.zone_map.detection_zones.values()),
             sorted(device.zone_map.edge_range_ids),
             len(device.zone_map.edge_blocks),
         )
@@ -649,6 +665,11 @@ class AqaraFp2CounterCoordinator:
     ) -> None:
         """Enable or pause live people counting for a single FP2."""
         device.tracking_enabled = bool(enabled)
+        _LOGGER.info(
+            "'%s': live tracking %s",
+            device.name,
+            "enabled" if device.tracking_enabled else "paused",
+        )
         if evaluate and self._streams_activated:
             self._evaluate_device(device)
         else:
@@ -689,11 +710,18 @@ class AqaraFp2CounterCoordinator:
         if effective == MODE_HYBRID:
             if device.hk_occupied is False:
                 # Authoritative empty room from local HomeKit: instant 0!
+                prev_count = device.people_count
                 self._cancel_stabilizer_timer(device)
                 device.stabilizer.force(0)
                 device.interference_count = 0
                 device.excluded_edge_count = 0
                 device.zone_counts = {}
+                if prev_count != 0:
+                    _LOGGER.info(
+                        "'%s': people count %s -> 0 (HomeKit room empty)",
+                        device.name,
+                        prev_count,
+                    )
 
                 if device.did in self._stream.wanted:
                     if self.hybrid_idle_delay > 0:
@@ -710,7 +738,13 @@ class AqaraFp2CounterCoordinator:
             self._cancel_idle_timer(device)
             if device.stabilizer.confirmed in (None, 0):
                 # Instant 0 -> 1 feedback while cloud stream warms up (~1 s).
+                prev_count = device.people_count
                 device.stabilizer.force(1)
+                _LOGGER.info(
+                    "'%s': people count %s -> 1 (HomeKit occupied, opening cloud stream)",
+                    device.name,
+                    prev_count,
+                )
             self._stream.set_wanted(device.did, True)
             self._notify(device)
             return
@@ -719,11 +753,17 @@ class AqaraFp2CounterCoordinator:
         self._cancel_idle_timer(device)
         if device.hk_occupied is False and device.stabilizer.confirmed not in (None, 0):
             # Bonus fast-zero when HomeKit clears, while keeping 24/7 stream open.
+            prev_count = device.people_count
             self._cancel_stabilizer_timer(device)
             device.stabilizer.force(0)
             device.interference_count = 0
             device.excluded_edge_count = 0
             device.zone_counts = {}
+            _LOGGER.info(
+                "'%s': people count %s -> 0 (HomeKit cleared in always_on mode)",
+                device.name,
+                prev_count,
+            )
             self._notify(device)
 
         self._stream.set_wanted(device.did, True)
@@ -741,16 +781,22 @@ class AqaraFp2CounterCoordinator:
         if state == STREAM_LIVE:
             # In hybrid mode during warm cooldown after HomeKit cleared, keep 0.
             if effective == MODE_HYBRID and device.hk_occupied is False:
+                _LOGGER.debug(
+                    "'%s': ignoring radar frame during hybrid idle cooldown",
+                    device.name,
+                )
                 return
 
             now = time.monotonic()
+            targets = event.get("targets") or []
             frame = count_frame(
-                event.get("targets") or [],
+                targets,
                 device.zone_map,
                 exclude_edge=self.exclude_edge,
                 exclude_edge_grid=self.exclude_edge_grid,
             )
             prev_stream = device.stream_state
+            prev_count = device.people_count
             prev_zones = device.zone_counts
             prev_interference = device.interference_count
             prev_edge = device.excluded_edge_count
@@ -767,6 +813,50 @@ class AqaraFp2CounterCoordinator:
             count_changed = device.stabilizer.observe(frame.people_count, now)
             self._reschedule_stabilizer_timer(device, now)
 
+            if _LOGGER.isEnabledFor(logging.DEBUG):
+                target_summary = [
+                    {
+                        "id": t.target_id,
+                        "type": t.target_type,
+                        "zone": t.zone_id,
+                        "col": t.col,
+                        "row": t.row,
+                        "block": t.block_id,
+                    }
+                    for t in targets
+                ]
+                _LOGGER.debug(
+                    "'%s': frame raw=%d confirmed=%s pending=%s edge_filtered=%d interference=%d zones=%s targets=%s",
+                    device.name,
+                    frame.people_count,
+                    device.people_count,
+                    device.stabilizer.pending,
+                    frame.excluded_edge_count,
+                    frame.interference_count,
+                    frame.zone_counts,
+                    target_summary,
+                )
+
+            if count_changed:
+                _LOGGER.info(
+                    "'%s': people count %s -> %s (raw=%d, edge_filtered=%d, interference=%d, zones=%s)",
+                    device.name,
+                    prev_count,
+                    device.people_count,
+                    frame.people_count,
+                    frame.excluded_edge_count,
+                    frame.interference_count,
+                    frame.zone_counts,
+                )
+            elif prev_stream != STREAM_LIVE:
+                _LOGGER.info(
+                    "'%s': stream state %s -> %s (people=%s)",
+                    device.name,
+                    prev_stream,
+                    STREAM_LIVE,
+                    device.people_count,
+                )
+
             if (
                 count_changed
                 or prev_stream != STREAM_LIVE
@@ -778,23 +868,41 @@ class AqaraFp2CounterCoordinator:
             return
 
         if state == STREAM_WATCHING:
+            prev_stream = device.stream_state
             device.stream_state = STREAM_WATCHING
             device.last_error = None
             if device.stabilizer.confirmed is None:
                 device.stabilizer.force(0)
+            _LOGGER.info(
+                "'%s': stream state %s -> %s (people=%s)",
+                device.name,
+                prev_stream,
+                STREAM_WATCHING,
+                device.people_count,
+            )
             if not device.zones_loaded and hasattr(self, "hass"):
                 self.hass.async_create_task(self._async_load_zones_for(device))
             self._notify(device)
             return
 
         if state == STREAM_STARTING:
+            prev_stream = device.stream_state
             device.stream_state = STREAM_STARTING
+            _LOGGER.debug("'%s': stream state %s -> %s", device.name, prev_stream, STREAM_STARTING)
             self._notify(device)
             return
 
         if state == STREAM_RETRYING:
+            prev_stream = device.stream_state
             device.stream_state = STREAM_RETRYING
             device.last_error = str(event.get("reason") or "retrying")
+            _LOGGER.warning(
+                "'%s': stream state %s -> %s (%s)",
+                device.name,
+                prev_stream,
+                STREAM_RETRYING,
+                device.last_error,
+            )
             self._notify(device)
             return
 
@@ -803,6 +911,9 @@ class AqaraFp2CounterCoordinator:
             device.stream_state = STREAM_REFUSED
             device.last_error = f"code {event.get('code')}"
             device.stabilizer.force(None)
+            _LOGGER.warning(
+                "'%s': live stream refused (%s)", device.name, device.last_error
+            )
             self._notify(device)
             return
 
@@ -811,14 +922,22 @@ class AqaraFp2CounterCoordinator:
             device.stream_state = STREAM_NO_SESSION
             device.last_error = "session_expired"
             device.stabilizer.force(None)
+            _LOGGER.warning("'%s': live stream stopped (no valid session)", device.name)
             self._notify(device)
             return
 
         if state == STREAM_STOPPED:
+            prev_stream = device.stream_state
             if effective == MODE_HYBRID and device.hk_occupied is False:
                 device.stream_state = STATE_IDLE
             else:
                 device.stream_state = STREAM_STOPPED
+            _LOGGER.info(
+                "'%s': stream state %s -> %s",
+                device.name,
+                prev_stream,
+                device.stream_state,
+            )
             self._notify(device)
 
     # ----------------------------------------------------------------- timers
@@ -827,6 +946,12 @@ class AqaraFp2CounterCoordinator:
 
         if device.idle_timer is not None:
             return
+
+        _LOGGER.debug(
+            "'%s': scheduling hybrid idle stream release in %.0fs",
+            device.name,
+            self.hybrid_idle_delay,
+        )
 
         def _release(_now: datetime) -> None:
             device.idle_timer = None
@@ -837,6 +962,10 @@ class AqaraFp2CounterCoordinator:
                 and self.effective_mode_for(device) == MODE_HYBRID
                 and device.hk_occupied is False
             ):
+                _LOGGER.info(
+                    "'%s': hybrid idle cooldown elapsed; releasing cloud stream",
+                    device.name,
+                )
                 self._stream.set_wanted(device.did, False)
                 device.stream_state = STATE_IDLE
                 self._notify(device)
@@ -869,11 +998,15 @@ class AqaraFp2CounterCoordinator:
         if deadline is None:
             return
         delay = max(0.05, deadline - now)
+        _LOGGER.debug(
+            "'%s': next stabilizer/stale timer in %.2fs", device.name, delay
+        )
 
         def _tick(_now: datetime) -> None:
             device.stabilizer_timer = None
             if self._stopping or not device.tracking_enabled:
                 return
+            prev_count = device.people_count
             tick_now = time.monotonic()
             changed = device.stabilizer.check_timers(tick_now)
             if device.stabilizer.confirmed == 0:
@@ -882,6 +1015,12 @@ class AqaraFp2CounterCoordinator:
                 device.zone_counts = {}
             self._reschedule_stabilizer_timer(device, tick_now)
             if changed:
+                _LOGGER.info(
+                    "'%s': people count %s -> %s (silence/debounce timer)",
+                    device.name,
+                    prev_count,
+                    device.people_count,
+                )
                 self._notify(device)
 
         device.stabilizer_timer = async_call_later(self.hass, delay, _tick)

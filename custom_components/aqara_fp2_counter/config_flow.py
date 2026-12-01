@@ -191,6 +191,12 @@ class AqaraFp2CounterConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 await self.hass.async_add_executor_job(sign_in, *args)
         except SignInFailed as exc:
+            _LOGGER.warning(
+                "Aqara sign-in failed (country=%s, reason=%s, code=%s)",
+                user_input.get(CONF_COUNTRY),
+                exc.reason.value,
+                exc.code,
+            )
             self._placeholders = {
                 "code": "" if exc.code is None else str(exc.code),
                 "message": exc.message,
@@ -199,6 +205,9 @@ class AqaraFp2CounterConfigFlow(ConfigFlow, domain=DOMAIN):
         except Exception:
             _LOGGER.exception("Unexpected error signing in to Aqara Cloud")
             return {"base": "unknown"}
+        _LOGGER.info(
+            "Aqara sign-in succeeded (country=%s)", user_input.get(CONF_COUNTRY)
+        )
         return {}
 
     def _defaults(self, entry: ConfigEntry[Any] | None = None) -> dict[str, Any]:

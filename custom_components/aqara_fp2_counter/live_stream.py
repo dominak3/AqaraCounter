@@ -272,6 +272,11 @@ class LiveStreamManager:
         beats: dict[str, float] = {}       # did -> last heartbeat monotonic time
         client_id: str | None = None
         opened = self._clock()
+        _LOGGER.info(
+            "Connecting to Aqara push WebSocket %s (%d device(s))",
+            url,
+            len(self._wanted),
+        )
 
         async with self._connect(url, headers) as ws:
             try:
@@ -284,6 +289,9 @@ class LiveStreamManager:
                         raise ConnectionError("push socket sent no uniqueKey")
 
                     if not self._wanted:
+                        _LOGGER.info(
+                            "Closing Aqara push WebSocket (no active devices)"
+                        )
                         return
 
                     text = await ws.receive_text(self._next_wait(subscribed, beats))
@@ -293,15 +301,26 @@ class LiveStreamManager:
                     try:
                         message = json.loads(text)
                     except ValueError:
+                        _LOGGER.debug("Ignoring non-JSON WebSocket frame")
                         continue
 
                     if isinstance(message, dict) and "uniqueKey" in message:
                         client_id = str(message["uniqueKey"])
+                        _LOGGER.info("Aqara push WebSocket handshake succeeded")
                         continue
 
+                    matched = False
                     for did, stamp, targets in positions_from_message(message):
+                        matched = True
                         if did and did in subscribed:
+                            _LOGGER.debug(
+                                "Push 4.22.700 for %s: %d active target(s)",
+                                did,
+                                len(targets),
+                            )
                             self._handle_targets(did, stamp, targets)
+                    if not matched:
+                        _LOGGER.debug("Ignoring non-position WebSocket message")
             finally:
                 if client_id is not None:
                     for did in list(subscribed):
@@ -363,6 +382,7 @@ class LiveStreamManager:
         for did in [d for d in subscribed if d not in wanted]:
             del subscribed[did]
             beats.pop(did, None)
+            _LOGGER.info("Unsubscribing from FP2 live view: %s", did)
             await self._quietly(self._view_unsubscribe, did, client_id)
             self._emit(did, {"state": STREAM_STOPPED})
 
@@ -371,6 +391,7 @@ class LiveStreamManager:
             if since is not None and (now - since) < RESUBSCRIBE_SECONDS:
                 continue
             if since is not None:
+                _LOGGER.debug("Renewing FP2 live view subscription: %s", did)
                 await self._quietly(self._view_unsubscribe, did, client_id)
             try:
                 await self._view_subscribe(did, client_id)
@@ -388,6 +409,7 @@ class LiveStreamManager:
                     continue
                 raise
             if since is None:
+                _LOGGER.info("Subscribed to FP2 live view: %s", did)
                 self._emit(did, {"state": STREAM_WATCHING})
             subscribed[did] = now
 
@@ -395,6 +417,7 @@ class LiveStreamManager:
             last_beat = beats.get(did)
             if last_beat is None or (now - last_beat) >= VIEW_HEARTBEAT_SECONDS:
                 beats[did] = now
+                _LOGGER.debug("Sending 4.22.85 view heartbeat for %s", did)
                 await self._quietly(self._view_heartbeat, did)
 
     async def _quietly(

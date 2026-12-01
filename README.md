@@ -77,6 +77,27 @@ automation:
           brightness_pct: 90
 ```
 
+## Logy a ladění
+
+Integrace zapisuje přehledné logy pod loggerem `custom_components.aqara_fp2_counter` (nikdy neloguje heslo, token ani přihlašovací údaje):
+
+- **`INFO`:** nalezená zařízení FP2 a napojené HomeKit senzory, načtené zóny, připojení/odpojení WebSocketu, přepnutí přítomnosti HomeKitu, změny počtu lidí a změny stavu streamu.
+- **`DEBUG`:** každý příchozí paket `4.22.700` včetně souřadnic a filtrování jednotlivých cílů (Edge/interference), 60s heartbeaty (`4.22.85`) a časovače debounce/stale.
+
+### Zapnutí logů v Home Assistantu
+
+**Nejjednodušší cesta (přímo v UI):**  
+Přejdi na **Nastavení → Zařízení a služby → Aqara FP2 People Counter → Povolit protokolování ladění** (*Enable debug logging*). Po vypnutí ti Home Assistant rovnou nabídne stažení kompletního logu.
+
+**Trvale přes `configuration.yaml`:**
+
+```yaml
+logger:
+  default: warning
+  logs:
+    custom_components.aqara_fp2_counter: info # nebo debug pro detail každého paketu
+```
+
 ## Spuštění testů
 
 ```bash
