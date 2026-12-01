@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "sensor": {
+      "people_count": {
+        "default": "mdi:account-group",
+        "state": {
+          "0": "mdi:account-off-outline",
+          "1": "mdi:account"
+        }
+      }
+    },
+    "switch": {
+      "live_tracking": {
+        "default": "mdi:radar",
+        "state": {
+          "off": "mdi:pause-circle-outline"
+        }
+      }
+    }
+  },
+  "services": {
+    "refresh_zones": {
+      "service": "mdi:floor-plan"
+    }
+  }
+}

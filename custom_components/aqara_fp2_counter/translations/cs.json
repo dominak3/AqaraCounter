@@ -1,0 +1,130 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Přihlášení do Aqara",
+        "description": "Přihlas se Aqara účtem, pod kterým máš přidané senzory FP2. Heslo se jednorázově zašifruje při přihlášení a nikdy se neukládá.",
+        "data": {
+          "account": "Aqara účet (e-mail nebo telefon)",
+          "password": "Heslo",
+          "country": "Země nebo region",
+          "tracking_mode": "Režim cloudového streamu",
+          "app_identity": "Vlastní Aqara app přihlašovací údaje (volitelné)"
+        },
+        "data_description": {
+          "country": "Musí odpovídat zemi/regionu nastavenému v aplikaci Aqara Home.",
+          "tracking_mode": "Hybridní otevírá cloud stream jen když lokální HomeKit hlásí přítomnost. Nepřetržitý běží 24/7.",
+          "app_identity": "Potřeba pouze pro čínský region (CN), pokud výchozí klíč nefunguje, ve formátu app_id:app_key."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Znovu se přihlas do Aqara",
+        "description": "Aqara ukončila platnost relace. Zadej heslo pro obnovení živého počítání lidí.",
+        "data": {
+          "account": "Aqara účet (e-mail nebo telefon)",
+          "password": "Heslo",
+          "country": "Země nebo region"
+        }
+      },
+      "reconfigure": {
+        "title": "Změna Aqara účtu",
+        "description": "Přihlas se znovu stejným nebo jiným Aqara účtem.",
+        "data": {
+          "account": "Aqara účet (e-mail nebo telefon)",
+          "password": "Heslo",
+          "country": "Země nebo region"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se spojit se servery Aqara.",
+      "invalid_auth": "Neplatný Aqara účet nebo heslo.",
+      "invalid_identity": "Použij formát app_id:app_key.",
+      "invalid_identity_region": "Server Aqara pro tento region odmítl identitu aplikace.",
+      "refused": "Aqara odmítla přihlášení (kód {code}: {message}).",
+      "unknown": "Neočekávaná chyba při přihlašování do Aqara."
+    },
+    "abort": {
+      "single_instance_allowed": "Integrace Aqara FP2 People Counter je už nastavena.",
+      "reauth_successful": "Přihlášení do Aqara proběhlo úspěšně.",
+      "reconfigure_successful": "Aqara účet byl aktualizován."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Aqara FP2 People Counter",
+        "data": {
+          "tracking_mode": "Režim cloudového streamu",
+          "debounce_seconds": "Vyhlazení počtu (debounce)",
+          "stale_timeout": "Timeout prázdné místnosti",
+          "exclude_edge": "Ignorovat cíle v okrajové zóně (Edge / Boundary)",
+          "exclude_edge_grid": "Filtrovat Edge zónu i podle souřadnic mřížky",
+          "hybrid_idle_delay": "Doběh streamu po vyprázdnění (Hybridní režim)",
+          "devices": "Další sériová čísla FP2 (mimo HomeKit)",
+          "exclude": "Vyloučená sériová čísla FP2",
+          "token_check_time": "Denní kontrola a obnova tokenu",
+          "app_identities": "Vlastní Aqara app údaje",
+          "clear_app_identities": "Smazat uložené vlastní app údaje"
+        },
+        "data_description": {
+          "tracking_mode": "Hybridní otevírá cloud stream jen při přítomnosti z lokálního HomeKitu (nulový provoz při prázdné místnosti). Nepřetržitý běží 24/7.",
+          "debounce_seconds": "Jak dlouho musí nový počet lidí vydržet stabilní, než se propíše do senzoru (0 vypíná vyhlazování).",
+          "stale_timeout": "FP2 neposílá žádné pakety, když je místnost prázdná. Po této době ticha se počet nastaví na 0.",
+          "exclude_edge": "Odfiltruje osoby mimo místnost v zóně okraje (Boundary / Edge).",
+          "exclude_edge_grid": "Použije mřížku 16x20 pro montáž na zeď pro neoznačené Edge cíle. Vypni u stropní montáže nebo obrácených souřadnic.",
+          "hybrid_idle_delay": "V hybridním režimu spadne počet na 0 okamžitě po vypnutí HomeKitu, ale stream zůstane ještě tolik sekund teplý proti častému odpojování.",
+          "devices": "12znaková hex sériová čísla (např. 54EF44A1B2C3) pro FP2, které nejsou spárované přes HomeKit Device.",
+          "exclude": "12znaková hex sériová čísla FP2, která má integrace ignorovat.",
+          "token_check_time": "Čas denní kontroly Aqara tokenu (obnoví se, pokud zbývají méně než 3 dny).",
+          "app_identities": "Volitelné páry app_id:app_key. Uložené páry se nezobrazují; prázdné pole je zachová."
+        }
+      }
+    },
+    "error": {
+      "invalid_serial": "Zadej platné 12znakové hex sériové číslo FP2 (např. 54EF44A1B2C3).",
+      "invalid_identity": "Použij formát app_id:app_key.",
+      "clear_and_replace": "Nelze současně přidávat i mazat vlastní app údaje."
+    }
+  },
+  "selector": {
+    "tracking_mode": {
+      "options": {
+        "hybrid": "Hybridní (aktivní při přítomnosti z HomeKitu)",
+        "always_on": "Nepřetržitý 24/7 (trvalý živý stream)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "people_count": {
+        "name": "Počet lidí"
+      }
+    },
+    "switch": {
+      "live_tracking": {
+        "name": "Živé počítání lidí"
+      }
+    }
+  },
+  "exceptions": {
+    "no_session": {
+      "message": "Chybí aktivní Aqara relace. Přihlas se znovu pro obnovení počítání lidí."
+    },
+    "region_moved": {
+      "message": "Změnil se server Aqara pro tvou zemi. Přihlas se prosím znovu."
+    }
+  },
+  "services": {
+    "refresh_zones": {
+      "name": "Obnovit zóny FP2",
+      "description": "Znovu načte detekční a Edge/Boundary zóny z Aqara cloudu po úpravě mapy v aplikaci Aqara.",
+      "fields": {
+        "device_serial": {
+          "name": "Sériové číslo FP2 (volitelné)",
+          "description": "12znakové hex sériové číslo konkrétního FP2. Ponech prázdné pro obnovení všech zařízení."
+        }
+      }
+    }
+  }
+}

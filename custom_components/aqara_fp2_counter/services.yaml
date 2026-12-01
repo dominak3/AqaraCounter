@@ -1,0 +1,7 @@
+refresh_zones:
+  fields:
+    device_serial:
+      required: false
+      example: "54ef44a1b2c3"
+      selector:
+        text:

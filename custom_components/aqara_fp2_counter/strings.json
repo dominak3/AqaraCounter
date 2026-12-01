@@ -1,0 +1,130 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Aqara",
+        "description": "Sign in with the Aqara account that owns your FP2 presence sensors. Your password is encrypted once during sign-in and is never stored.",
+        "data": {
+          "account": "Aqara account (email or phone)",
+          "password": "Password",
+          "country": "Country or region",
+          "tracking_mode": "Cloud streaming mode",
+          "app_identity": "Custom Aqara app credentials (optional)"
+        },
+        "data_description": {
+          "country": "Must match the country/region selected in the Aqara Home app.",
+          "tracking_mode": "Hybrid only opens the Aqara live stream while local HomeKit reports presence. Always-on streams 24/7.",
+          "app_identity": "Only needed for China Mainland accounts if the built-in identity is rejected, formatted as app_id:app_key."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Aqara again",
+        "description": "Your Aqara session expired or was revoked. Enter your password to restore live people counting.",
+        "data": {
+          "account": "Aqara account (email or phone)",
+          "password": "Password",
+          "country": "Country or region"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Aqara account",
+        "description": "Sign in again with the same or a different Aqara account.",
+        "data": {
+          "account": "Aqara account (email or phone)",
+          "password": "Password",
+          "country": "Country or region"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Aqara cloud servers.",
+      "invalid_auth": "Invalid Aqara account or password.",
+      "invalid_identity": "Use the format app_id:app_key.",
+      "invalid_identity_region": "The Aqara server for this region rejected the app identity.",
+      "refused": "Aqara refused the sign-in (code {code}: {message}).",
+      "unknown": "Unexpected error while signing in to Aqara."
+    },
+    "abort": {
+      "single_instance_allowed": "Aqara FP2 People Counter is already configured.",
+      "reauth_successful": "Signed in to Aqara again.",
+      "reconfigure_successful": "Aqara account updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Aqara FP2 People Counter options",
+        "data": {
+          "tracking_mode": "Cloud streaming mode",
+          "debounce_seconds": "Count stabilization (debounce)",
+          "stale_timeout": "Empty-room silence timeout",
+          "exclude_edge": "Exclude Edge / Boundary zone targets",
+          "exclude_edge_grid": "Also filter Edge targets by grid coordinates",
+          "hybrid_idle_delay": "Hybrid warm-cooldown before disconnecting",
+          "devices": "Additional FP2 serials (not paired via HomeKit)",
+          "exclude": "Excluded FP2 serials",
+          "token_check_time": "Daily token refresh check",
+          "app_identities": "Custom Aqara app credentials",
+          "clear_app_identities": "Clear saved custom app credentials"
+        },
+        "data_description": {
+          "tracking_mode": "Hybrid opens the cloud stream only when local HomeKit detects occupancy (zero cloud traffic when empty). Always-on keeps the stream active 24/7.",
+          "debounce_seconds": "How long a new people count must remain steady before updating the sensor (0 disables debounce).",
+          "stale_timeout": "FP2 sends no packets when the room is empty. After this many seconds without packets, the count resets to 0.",
+          "exclude_edge": "Ignore targets located outside the room in the FP2 Edge (Boundary) zone.",
+          "exclude_edge_grid": "Use the wall-mount 16x20 grid to catch untagged Edge targets. Turn off if your FP2 is ceiling-mounted or has reversed coordinates.",
+          "hybrid_idle_delay": "In Hybrid mode, the count drops to 0 immediately when HomeKit clears, while keeping the stream warm for this many seconds to avoid rapid reconnects.",
+          "devices": "12-character hex serial numbers (e.g. 54EF44A1B2C3) for FP2 sensors not paired via HomeKit Device.",
+          "exclude": "12-character hex serial numbers of FP2 sensors to ignore.",
+          "token_check_time": "Time of day to check the Aqara token and renew it if fewer than 3 days remain.",
+          "app_identities": "Optional extra app_id:app_key pairs. Saved pairs are hidden; leave empty to keep them."
+        }
+      }
+    },
+    "error": {
+      "invalid_serial": "Enter valid 12-character hex FP2 serial numbers (e.g. 54EF44A1B2C3).",
+      "invalid_identity": "Use the format app_id:app_key.",
+      "clear_and_replace": "Cannot add and clear app credentials at the same time."
+    }
+  },
+  "selector": {
+    "tracking_mode": {
+      "options": {
+        "hybrid": "Hybrid (active when HomeKit detects presence)",
+        "always_on": "Always-on 24/7 (continuous live stream)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "people_count": {
+        "name": "People count"
+      }
+    },
+    "switch": {
+      "live_tracking": {
+        "name": "Live people tracking"
+      }
+    }
+  },
+  "exceptions": {
+    "no_session": {
+      "message": "No active Aqara session. Sign in again to resume people counting."
+    },
+    "region_moved": {
+      "message": "The Aqara server for your country changed. Sign in again."
+    }
+  },
+  "services": {
+    "refresh_zones": {
+      "name": "Refresh FP2 zones",
+      "description": "Reload detection and Edge/Boundary zones from the Aqara cloud after editing zones in the Aqara app.",
+      "fields": {
+        "device_serial": {
+          "name": "FP2 serial (optional)",
+          "description": "12-character hex serial of a specific FP2. Leave empty to refresh all FP2 devices."
+        }
+      }
+    }
+  }
+}

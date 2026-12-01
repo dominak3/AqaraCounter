@@ -1,0 +1,15 @@
+{
+  "domain": "aqara_fp2_counter",
+  "name": "Aqara FP2 People Counter",
+  "after_dependencies": [
+    "homekit_controller"
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/dominak3/AqaraCounter",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
